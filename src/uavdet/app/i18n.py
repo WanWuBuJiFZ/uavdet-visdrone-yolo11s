@@ -1,9 +1,8 @@
-"""Minimal two-language support for the desktop UI.
+"""桌面界面的最小中英双语支持。
 
-The Chinese string is the key and the translation table maps it to English, so a
-missing translation can never crash or show an empty label: :func:`tr` falls
-back to the original Chinese text. Only the GUI uses this module; the figures,
-the CLI output and the reports are English-only by design.
+约定：**中文原文就是 key**，翻译表把中文映射为英文；查不到的 key 原样返回中文，
+所以缺翻译时既不会崩溃、也不会出现空标签。只有 GUI 使用本模块；
+图表、CLI 输出和报告按设计要求始终是英文。
 """
 
 from __future__ import annotations
@@ -11,10 +10,15 @@ from __future__ import annotations
 __all__ = ["LANGUAGES", "LANGUAGE_LABELS", "set_language", "get_language", "tr",
            "is_supported", "next_language"]
 
+# 支持的语言代码（顺序即切换顺序：中文 → 英文）
 LANGUAGES: tuple[str, ...] = ("zh", "en")
+# 语言代码 → 按钮上显示的名字（显示的是“可切换到的目标语言”）
 LANGUAGE_LABELS: dict[str, str] = {"zh": "中文", "en": "English"}
+# 首次启动默认中文；settings.json 里的 language 会覆盖它
 DEFAULT_LANGUAGE = "zh"
 
+# 中文 UI 文案 → 英文翻译。键必须与源码里 tr("...") 的入参逐字一致，
+# 否则查不到就回落成中文（这是有意的安全兜底）。
 _EN: dict[str, str] = {
     ' · 耗时 {0} ms': ' · {0} ms',
     'CSV (*.csv);;所有文件 (*)': 'CSV (*.csv);;All files (*)',
@@ -250,33 +254,64 @@ _EN: dict[str, str] = {
     '（选择实验目录）': '(select an experiment directory)',
 }
 
+# 进程内的当前语言。GUI 是单实例，所以用模块级全局即可；
+# 所有页面都通过 tr() 读它，切换语言后重建界面就能整体生效。
 _current = DEFAULT_LANGUAGE
 
 
 def is_supported(language: str) -> bool:
-    """True when ``language`` is one of :data:`LANGUAGES`."""
+    """判断语言代码是否受支持（``zh`` / ``en``）。
+
+    参数:
+        language: 待检查的语言代码。
+    返回:
+        受支持返回 True，否则 False；用于 settings.json 的容错校验。
+    """
     return str(language) in LANGUAGES
 
 
 def set_language(language: str) -> str:
-    """Switch the UI language (``zh`` or ``en``); returns the effective value."""
+    """切换界面语言（``zh`` 或 ``en``），返回实际生效的语言。
+
+    参数:
+        language: 目标语言代码；非法值不会被接受。
+    返回:
+        生效语言代码；非法输入回落为 :data:`DEFAULT_LANGUAGE`（中文）。
+    """
     global _current
+    # 只接受受支持的语言；非法值静默回落默认中文，避免界面卡在未知状态
     _current = str(language) if is_supported(language) else DEFAULT_LANGUAGE
     return _current
 
 
 def get_language() -> str:
+    """返回当前界面语言代码（``zh`` / ``en``），供界面与测试查询。"""
     return _current
 
 
 def next_language(language: str | None = None) -> str:
-    """The other language (used by the toggle button)."""
+    """返回“另一种语言”，用于右上角切换按钮。
+
+    参数:
+        language: 当前语言；省略时读模块全局 ``_current``。
+    返回:
+        当前是中文则返回 ``en``，否则返回 ``zh``。
+    """
     current = language or _current
     return "en" if current == "zh" else "zh"
 
 
 def tr(text: str) -> str:
-    """Translate a Chinese UI string; unknown strings fall back to themselves."""
+    """把中文 UI 文案翻译成当前语言。
+
+    参数:
+        text: 源码里写的中文文案（同时也是翻译表的 key）。
+    返回:
+        英文模式下返回查表结果；查不到或当前是中文时，原样返回 ``text``。
+        这种“缺翻译回落原文”的行为保证界面永远不会出现空字符串。
+    """
     if _current == "en":
+        # 英文模式才查表；查不到就返回中文原文
         return _EN.get(text, text)
+    # 中文模式不需要查表，直接返回原文
     return text

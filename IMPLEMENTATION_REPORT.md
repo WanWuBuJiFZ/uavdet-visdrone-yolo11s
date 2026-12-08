@@ -292,6 +292,10 @@ python -m uavdet.app --help           # 退出 0（不创建 QApplication）
     保留已加载模型、当前图片/检测结果、已选 run；语言写进 `settings.json`，下次启动保持。
     测试 `tests/test_gui.py::LanguageToggleTest` 覆盖：默认中文、切换后可见控件无中文、切回、
     持久化、任务运行时拒绝、状态保留。图表面板与 CLI/报告仍是英文，不受此开关影响。
+22. **代码注释中文化**：`src/uavdet/` 与 `tests/` 增加中文 docstring 与行级注释，解释函数用途与关键行意图；
+    注释不改变行为（AST 校验 32 个源码文件与基线完全一致，230 个测试通过）。图表代码
+    （`plotting/`、`report.py`）的字符串与图注仍保持英文，中文只写在 `#` 注释里，
+    `tests/test_figures.py` 的英文检查改为先剥离注释再扫描。
 19. **额外文件（此前未声明）**：
     `src/uavdet/app/main.py`（`uavdet-app` 入口）、`docs/证据截图/界面_运行中.png`（实机截图）、
     `check --allow-fail`（只用于人工查看失败审计）、`requirements-verified.txt`（精确版本）。
