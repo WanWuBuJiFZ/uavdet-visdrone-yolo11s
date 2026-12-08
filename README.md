@@ -65,7 +65,7 @@ pdf/svg 原件（本地 `outputs/formal_001/figures/v1/`，未提交）。
 | 包含 | 不包含（以及怎么获得） |
 |---|---|
 | `src/uavdet/` 全部源码、`configs/` | `dataset_visdrone/` 的 7019 张图（1.6 GB）：从 [VisDrone 官网](https://github.com/VisDrone/VisDrone-Dataset) 下载，放到 `dataset_visdrone/` |
-| `00_先看这里.md`、`README.md`、`IMPLEMENTATION_REPORT.md`、`docs/` | `weights/yolo11s.pt`（COCO 预训练，18 MB）：`python -m uavdet --config configs/project.yaml fetch-weights` 自动下载 |
+| `00_先看这里.md`、`README.md`、`docs/` | `weights/yolo11s.pt`（COCO 预训练，18 MB）：`python -m uavdet --config configs/project.yaml fetch-weights` 自动下载 |
 | `正式结果_看图/`（12 张结果 PNG）、`docs/证据截图/` | `outputs/`（训练权重、预测 JSONL、原始图表，共约 350 MB）：按 README 命令重跑生成 |
 | `requirements-*.txt`、`pyproject.toml` | `.venv/`、`workspace/`、`dist/`（本地环境与打包产物） |
 
@@ -298,5 +298,5 @@ stage 状态：`pending/running/complete/failed/interrupted/skipped`。`skipped 
 
 - 图表风格沿用旧项目的 SCI 风格实现，已内置为本包资源
   （`src/uavdet/plotting/assets/sci-report.mplstyle`）。
-- 云端流程：`docs/CLOUD_RUN.md`；实现与验证记录：`IMPLEMENTATION_REPORT.md`。
+- 云端流程：`docs/CLOUD_RUN.md`。
 - 课程资料与旧项目代码未包含在本仓库。
