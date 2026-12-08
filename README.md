@@ -177,6 +177,17 @@ python -m uavdet --config configs/project.yaml check --run-id preflight_001 --da
 退出码：`0` 成功 · `1` 通用失败 · `2` 配置错误 · `3` 数据审计失败 · `4` run/stage 状态冲突 ·
 `5` 权重问题 · `6` 评价失败 · `7` 图表缺项（partial）· `130` 手动中断。
 
+### 3.0 单文件微调脚本（演示用）
+
+`finetune.py` 是只依赖 `ultralytics` 的单文件版微调脚本，便于单独阅读/演示：
+
+```bash
+python finetune.py --dry-run          # 只打印将使用的参数，不训练
+python finetune.py --epochs 2 --batch 2 --workers 0 --device cpu --name try_001
+```
+
+正式实验仍应使用 `python -m uavdet ... train`（含数据审计、run 目录与产物契约）。
+
 ### 3.1 正式训练与完整验证（云端、获得授权后）
 
 ```bash
