@@ -16,23 +16,18 @@
 > 548 图完整验证，**mAP@0.5 = 40.64%**。原始运行产物保存在本地 `outputs/formal_001/`（约 206 MB，
 > **未随仓库提交**）；仓库内的结果图见下方 [Results](#results正式结果) 与 `正式结果_看图/`。
 
-**本机已验证（2026-11-17，Apple M4 CPU）**
+> **说明**：按用户要求，测试代码（`tests/`）与 smoke / preflight 验证产物已删除；训练、评估和推理代码保持完整。
+
+**仓库内可查看的证据**
 
 | 证据 | 位置 |
 |---|---|
-| 全量数据审计：7,019 图 / 381,963 实例，train 6471 / val 548 | `outputs/preflight_local_002/audit/` |
-| 真实 2 轮 smoke 训练（20/10 图，YOLO11s，CPU） | `outputs/smoke_local_001/train/` |
-| 真实验证 + 曲线/矩阵/预测/GT 导出（10 图，mAP50=0.129959，max_det=3000） | `outputs/smoke_local_001/evaluation/` |
-| 真实测速（CPU：mean 128.65 ms，FPS 7.77；短清单已告警） | `outputs/smoke_local_001/benchmark/` |
-| 真实图表 F01–F10、F12（F11 如实缺项） | `outputs/smoke_local_001/figures/final_v9/` |
-| 全量数据图表 F01–F03 | `outputs/preflight_local_002/figures/dataset_v1/` |
+| **云端正式 300 轮结果**（RTX 4090 D，mAP50=40.64%，548 图评价，12/12 图表） | 本地 `outputs/formal_001/`（未提交）；结果图见下方 Results |
 | 真实 GUI 推理与结果页（21 目标、11 张缩略图） | `docs/证据截图/界面_运行中.png`、`docs/证据截图/界面_英文_结果页.png` |
-| 一条命令跑通真实 pipeline（`smoke_e2e_001`，退出码 7 = 图表缺项） | `outputs/smoke_e2e_001/` |
-| **云端正式 300 轮完成**（RTX 4090 D，mAP50=40.64%，548 图评价，12/12 图表） | `outputs/formal_001/` |
-| 230 个单元测试通过（30/30 验收编号有对应测试，映射见报告 §5） | 见 §8 与 `IMPLEMENTATION_REPORT.md` |
+| 界面中英文切换 | `docs/证据截图/界面_中文.png`、`docs/证据截图/界面_英文.png` |
+| 12 张正式结果图（PNG） | `正式结果_看图/` |
 
-> 下表里的 `outputs/...` 是本机运行产物，**未随仓库提交**；它们只是"跑过什么"的记录。
-> 仓库里可直接浏览的成果是下面的结果图与 `docs/证据截图/`。
+> `outputs/formal_001/` 约 206 MB，**未随仓库提交**；仓库里可直接浏览的成果是结果图与 `docs/证据截图/`。
 
 ---
 
@@ -69,7 +64,7 @@ pdf/svg 原件（本地 `outputs/formal_001/figures/v1/`，未提交）。
 
 | 包含 | 不包含（以及怎么获得） |
 |---|---|
-| `src/uavdet/` 全部源码、`tests/`（230 个测试）、`configs/` | `dataset_visdrone/` 的 7019 张图（1.6 GB）：从 [VisDrone 官网](https://github.com/VisDrone/VisDrone-Dataset) 下载，放到 `dataset_visdrone/` |
+| `src/uavdet/` 全部源码、`configs/` | `dataset_visdrone/` 的 7019 张图（1.6 GB）：从 [VisDrone 官网](https://github.com/VisDrone/VisDrone-Dataset) 下载，放到 `dataset_visdrone/` |
 | `00_先看这里.md`、`README.md`、`IMPLEMENTATION_REPORT.md`、`docs/` | `weights/yolo11s.pt`（COCO 预训练，18 MB）：`python -m uavdet --config configs/project.yaml fetch-weights` 自动下载 |
 | `正式结果_看图/`（12 张结果 PNG）、`docs/证据截图/` | `outputs/`（训练权重、预测 JSONL、原始图表，共约 350 MB）：按 README 命令重跑生成 |
 | `requirements-*.txt`、`pyproject.toml` | `.venv/`、`workspace/`、`dist/`（本地环境与打包产物） |
@@ -81,13 +76,12 @@ pdf/svg 原件（本地 `outputs/formal_001/figures/v1/`，未提交）。
 
 ## 代码注释
 
-源码 `src/uavdet/` 与测试 `tests/` 都带中文注释，方便逐行阅读：
+源码 `src/uavdet/` 带中文注释，方便逐行阅读：
 
 - 每个模块、类、函数/方法都有中文 docstring：说明用途、参数、返回值、异常与副作用；
 - 关键行有行级 `#` 注释，解释数值/阈值、坐标换算、线程与资源、缓存与校验等“为什么这样写”；
 - 图表相关代码（`src/uavdet/plotting/`、`report.py`）按设计要求**docstring、字符串与图注保持英文**，
-  中文只写在 `#` 注释里（`tests/test_figures.py` 会检查）；
-- 注释不改变行为：加注释后全套 **230 个测试**仍通过。
+  中文只写在 `#` 注释里。
 
 ## 1. 安装
 
@@ -132,12 +126,10 @@ opencv-python 4.10.0.84、PyQt6 6.12.1，精确列表见 `requirements-verified.
   4.6e-4（小目标为主）。原始数据里只有 **1 条无效标注**（0 像素高度），按
   `data.label_repair: drop_degenerate_boxes` 记录后丢弃到派生视图，源文件不动；
   `data.label_repair: strict` 可复现"原始数据不合法"的严格结论。
-- 由此在**正式训练前**做了记录在案的决定：评价 `eval.max_det=3000`。同一 smoke val 上只改这一项
-  测得 mAP50 = 0.126582(300) / 0.127566(500) / 0.128731(1000) / 0.129476(2000) /
-  0.129959(3000) / 0.130398(5000)，耗时不变，3000→5000 只再涨 0.00044，因此取 3000 作拐点；
-  GUI/predict/benchmark 的应用速度设置仍为 300。
-- `metrics.json` 会写两条必须复核的告警：`max_det_hits`（本 smoke 10/10 图触顶）和
-  `zero_area_detections`（裁剪后零面积框，634 个）。正式 run 如果仍然触顶，说明还需要更高上限或
+- 评价上限已冻结为 `eval.max_det=3000`（小样本实验中 300→5000 的 mAP50 只再涨 0.00044，
+  取 3000 作拐点；GUI/predict/benchmark 的应用速度设置仍为 300）。
+- `metrics.json` 会写两条必须复核的告警：`max_det_hits`（本图检测数触顶）和
+  `zero_area_detections`（裁剪后零面积框）。正式 run 如果仍然触顶，说明还需要更高上限或
   更合理的评价 conf，不能当作没发生。
 - 预训练权重：默认 `weights/yolo11s.pt`，必须显式准备。程序**不会**自动下载大文件：
 
@@ -185,16 +177,7 @@ python -m uavdet --config configs/project.yaml check --run-id preflight_001 --da
 退出码：`0` 成功 · `1` 通用失败 · `2` 配置错误 · `3` 数据审计失败 · `4` run/stage 状态冲突 ·
 `5` 权重问题 · `6` 评价失败 · `7` 图表缺项（partial）· `130` 手动中断。
 
-### 3.1 小样本 smoke（先跑这个）
-
-```bash
-python -m uavdet --config configs/smoke.yaml pipeline --run-id smoke_gpu_001 --device 0
-```
-
-smoke 会从**完整审计后的数据**中确定性地取 20 张 train / 10 张 val，训练 2 轮。
-所有产物带 `scope: smoke`；`report.build_figures` 会拒绝把 smoke 产物混进 formal run。
-
-### 3.2 正式训练与完整验证（云端、获得授权后）
+### 3.1 正式训练与完整验证（云端、获得授权后）
 
 ```bash
 # 一次跑完
@@ -245,7 +228,7 @@ python -m uavdet.app          # 或安装后执行 uavdet-app
 1. **图片检测**：选择/预览图片 → 检测 → 结果表 → 当前图片分类计数 → 导出标注图 + CSV
 2. **视频与摄像头**：选视频文件或摄像头序号 → 开始/停止 → 帧显示 + 当前帧目标数 → 保存当前帧
 3. **模型与参数**：10 类权重路径、conf/iou/max_det/imgsz/device、加载状态、参数持久化
-4. **实验结果**：选 run 目录 → 真实阶段状态、指标、已保存图表、smoke/formal 标识与缺项提示
+4. **实验结果**：选 run 目录 → 真实阶段状态、指标、已保存图表、scope 标识与缺项提示
 
 界面为深色主题；模型只由工作线程持有，主线程不调用推理；视频/摄像头停止用线程安全事件，
 正常结束、异常、关窗都会释放 `VideoCapture`。摄像头在无设备机器上会提示打开失败（**未验证实机**）。
@@ -304,26 +287,14 @@ stage 状态：`pending/running/complete/failed/interrupted/skipped`。`skipped 
 | F11 | `successful_cases` | conf=0.25 成功案例（原图裁剪/GT/预测并列）；严格判据无候选时用记录在案的第二级判据，两级都没有就如实缺项 → Qualitative |
 | F12 | `failure_cases` | 漏检/误检/遮挡案例 + 同一裁剪框的局部放大 → Qualitative |
 
-**图面文字全部英文**（标题、坐标轴、图例、图注、缺项说明都一样），绘图代码里也没有中文；
-测试 `tests/test_figures.py::EnglishOnlyFigureOutputTests` 会在"工程路径含中文"的情况下渲染一遍并断言
-输出里没有中文字符。图产物内的路径是 run-relative 或 `external/<文件名>`，不会写入本机绝对路径。
+**图面文字全部英文**（标题、坐标轴、图例、图注、缺项说明都一样），绘图代码的字符串也只写英文，
+中文注释放在 `#` 里。图产物内的路径是 run-relative 或 `external/<文件名>`，不会写入本机绝对路径。
 
 每张图在 `figure_manifest.json` 里记录输入路径与 SHA256、变量/单位/类别序、筛选与归一化、
 样本数、软件/样式版本、输出尺寸；`source_data/` 保存实际绘图数值。照片面板是栅格内容，
-只有文字和曲线是可编辑矢量。**smoke 结果不会混入正式结果**（程序按 scope 拒绝混用）。
+只有文字和曲线是可编辑矢量。**不同 scope 的结果不会混用**（程序按 scope 拒绝）。
 
-## 8. 测试
-
-```bash
-python -m compileall -q src tests
-python -m unittest discover -s tests -v
-```
-
-单元测试全部使用临时目录里的合成数据（假模型/假指标），不下载权重、不读真实数据集、
-不写 `dataset_visdrone/`。GUI 测试需要 PyQt6，否则显式 skip；离屏用 `QT_QPA_PLATFORM=offscreen`。
-真实模型集成测试需要显式提供权重（见 `tests/helpers.py` 与 `IMPLEMENTATION_REPORT.md`）。
-
-## 9. 参考与来源
+## 8. 参考与来源
 
 - 图表风格沿用旧项目的 SCI 风格实现，已内置为本包资源
   （`src/uavdet/plotting/assets/sci-report.mplstyle`）。

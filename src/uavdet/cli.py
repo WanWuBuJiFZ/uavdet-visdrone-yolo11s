@@ -140,7 +140,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             "examples:\n"
             "  python -m uavdet --config configs/project.yaml check --run-id preflight_001\n"
-            "  python -m uavdet --config configs/smoke.yaml pipeline --run-id smoke_001 --device 0\n"
+            "  python -m uavdet --config configs/project.yaml pipeline --run-id formal_001 --device 0\n"
             "  python -m uavdet --config configs/project.yaml plot --run-id formal_001\n"
             "  python -m uavdet.app   # desktop GUI (needs PyQt6)\n"
         ),

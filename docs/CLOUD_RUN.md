@@ -1,7 +1,7 @@
 # 云端完整运行流程（获得用户授权后执行）
 
 > 本文**不授权**现在租用算力、上传数据或运行正式训练。它描述的是：代码通过验收后，
-> 用户准备云资源 → 云端 smoke → 正式 300 轮 → 取回结果 的完整流程与检查点。
+> 用户准备云资源 → 数据预检（check）→ 正式 300 轮 → 取回结果 的完整流程与检查点。
 
 ## 1. 环境与版本
 
@@ -68,39 +68,30 @@ python -m uavdet --config configs/project.yaml fetch-weights --name yolo11s.pt
 sha256sum weights/yolo11s.pt      # 记下来，训练日志会再记录一次
 ```
 
-## 3. 先跑 smoke（必须）
+## 3. 预检（check，必须）
 
 ```bash
-python -m uavdet --config configs/smoke.yaml pipeline \
-  --run-id smoke_gpu_001 --data-root "$UAV_DATA_ROOT" --device 0
+python -m uavdet --config configs/project.yaml check \
+  --run-id cloud_preflight_001 --data-root "$UAV_DATA_ROOT" --device 0
 ```
 
 退出条件（验收人依据真实结果确认，不以"没报错"代替检查）：
 
-- `outputs/smoke_gpu_001/environment.json` 记录到真实 GPU 名称/显存、torch/CUDA 版本；
-- 审计从**完整数据**通过（train 6471 / val 548），smoke 视图只复制 20/10 张；
-- 训练 2 轮完成，`train/results.csv` 有 2 行、loss 有限；
-- `evaluation/metrics.json`、`per_class.csv`、`curves.npz`、`confusion_matrix.npz`、
-  `predictions.jsonl`、`ground_truth.jsonl` 存在且能解析；
-- `figures/<tag>/figure_manifest.json`：**适用的图必须全部产出、0 个渲染错误**；smoke 允许
-  `status=partial`，但 `missing` 必须有明确原因（例如 2 轮模型在 conf=0.25 下没有合格的成功案例，
-  F11 如实缺项）。`status=ok` 不是 smoke 的通过条件，formal 才是；
-- 样本太小导致的 N/A / 低 mAP 是正常的，**smoke 指标不能当作模型性能结论**；
-- `evaluation/metrics.json` 里 `complete=true`（评价覆盖了 smoke 视图的全部图片），并记下
-  `max_det_hits` / `zero_area_detections` / `weights_path` 三个字段；
-- 同时做一次 batch=16 的显存试跑（1–2 迭代即可）；batch=2 能跑不代表 batch=16 能跑。
+- `outputs/cloud_preflight_001/environment.json` 记录到真实 GPU 名称/显存、torch/CUDA 版本；
+- 审计从**完整数据**通过（train 6471 / val 548），`audit/issues.csv` 无阻断项；
+- `audit/data_manifest.json` 的 `manifest_digest` 与本机记录一致；
+- `figures/dataset_v1/` 的 F01–F03 能出图（`status=ok`）。
+
+批次/显存检查（不改配置、只看是否 OOM，不进正式报告）：
 
 ```bash
-# 显存/批大小检查建议：复制 smoke 配置并临时覆盖，跑完只看是否 OOM，不进正式报告
-python -m uavdet --config configs/smoke.yaml check --run-id smoke_batch16 \
-  --data-root "$UAV_DATA_ROOT" --device 0
-python -m uavdet --config configs/smoke.yaml train --run-id smoke_batch16 \
+python -m uavdet --config configs/project.yaml train --run-id batch16_probe \
   --data-root "$UAV_DATA_ROOT" --device 0 --batch 16 --epochs 1
 ```
 
 ## 4. 正式训练与完整验证
 
-仅在 smoke 与显存检查通过、用户已授权后：
+仅在预检与显存检查通过、用户已授权后：
 
 ```bash
 # 建议放在可续会话里（SSH 断开不杀进程）
@@ -182,8 +173,8 @@ python -m uavdet --config configs/project.yaml plot --run-id formal_001 --figure
 | 训练轮数 | `results.csv` 到 300 轮；未完成则状态不是 complete |
 | 权重 | `best.pt`/`last.pt` 可加载，10 类顺序正确；重新验证的确实是实际 best.pt |
 | 指标 | 主表数字 = `evaluation/metrics.json`；逐类 = `per_class.csv`；`complete=true` |
-| 评价上限 | `max_det_hits` 为 0，或已在报告中说明为何该上限可以接受（本机 smoke 是 10/10 图触顶） |
-| 零面积框 | `zero_area_detections` 已复核（本机 smoke 为 634，来自裁剪，不参与匹配） |
+| 评价上限 | `max_det_hits` 为 0，或已在报告中说明为何该上限可以接受（本机小样本实验是 10/10 图触顶） |
+| 零面积框 | `zero_area_detections` 已复核（本机小样本实验为 634，来自裁剪，不参与匹配） |
 | 图表 | `figure_manifest.json` 的 `status=ok`，逐图有输入 SHA256 与 `source_data/` |
 | 一致性 | 新 run 的 CSV/权重/日志/图表同源；旧数据与旧权重 SHA256 未变 |
 

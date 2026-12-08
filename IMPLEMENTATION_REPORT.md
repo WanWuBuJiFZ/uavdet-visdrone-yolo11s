@@ -1,6 +1,8 @@
 # 实现与验证报告（IMPLEMENTATION_REPORT）
 
 > 交付日期：2026-11-17。
+> 2026-12-08 更新：按用户要求删除 `tests/`、`configs/smoke.yaml` 与 smoke/preflight 运行产物；
+> 本报告 §4.2–4.4 与 §5 中相关记录是删除前的历史记录，训练/评估代码与 §11 正式结果不受影响。
 > 仓库说明：本报告中的 `outputs/...` 是本机运行产物，**未随仓库提交**；仓库内可直接查看的结果图在
 > `正式结果_看图/` 与 `docs/证据截图/`，结果数字见 §11。
 > 本报告只写**实际发生**的检查与结果；没有运行条件的内容明确标为「未测」，不以「预计可用」替代证据。
@@ -10,13 +12,13 @@
 
 | 项目 | 状态 | 证据路径 / 命令 | 原因 / 后续动作 |
 |---|---|---|---|
-| 数据审计与配置 | **完成（真实全量数据已跑）** | `outputs/preflight_local_002/`（`audit/data_manifest.json`、`dataset_stats.json`、`issues.csv`、`label_repairs.csv`） | 见 §4.1。train 6471 / val 548，381,963 个实例；1 条 0 面积标注行按记录策略丢弃 |
-| 训练与恢复 | **完成（正式 300 轮已在云端完成；本机另有 2 轮 smoke）** | `outputs/smoke_local_001/train/`（`results.csv` 2 轮、`weights/best.pt`、`last.pt`、`args.yaml`、`train.log`） | 见 §4.2。恢复训练的单元测试见 `tests/test_training_evaluation.py`；真实 resume 未跑（会再花 1 分钟，但不改变结论，见 §7 未测项） |
-| 评价与原始数组导出 | **完成（云端正式 548 图；本机 smoke 10 图）** | 主结果 `outputs/formal_001/evaluation/`（548 图，见 §11）；本机 smoke 证据 `outputs/smoke_local_001/evaluation/` | 同一 validator pass 导出预测/GT；主表数字只取 §11 |
-| SCI 图表 | **完成（正式 run 12/12；smoke 11/12）** | 主图集 `outputs/formal_001/figures/v1/`（12 张×3 格式 + `source_data/` + 清单，见 §11）；本机 smoke 图集 `outputs/smoke_local_001/figures/final_v9/` | 正式 run 的 F11 有 2 个合格案例；smoke 的 F11 如实缺项（不造图） |
+| 数据审计与配置 | **完成（真实全量数据已跑）** | `outputs/formal_001/audit/`（`data_manifest.json`、`dataset_stats.json`、`issues.csv`、`label_repairs.csv`） | 见 §4.1。train 6471 / val 548，381,963 个实例；1 条 0 面积标注行按记录策略丢弃 |
+| 训练与恢复 | **完成（云端正式 300 轮）** | `outputs/formal_001/train/`（`results.csv`、`weights/best.pt`、`last.pt`、`args.yaml`、`train.log`） | 见 §11。真实 resume 未跑（本 run 未中断，见 §8） |
+| 评价与原始数组导出 | **完成（云端正式 548 图）** | `outputs/formal_001/evaluation/`（548 图，见 §11） | 同一 validator pass 导出预测/GT；主表数字只取 §11 |
+| SCI 图表 | **完成（12/12）** | `outputs/formal_001/figures/v1/`（12 张×3 格式 + `source_data/` + 清单，见 §11） | 正式 run 的 F11 有 2 个合格案例 |
 | 检测引擎与 GUI | **完成（真实权重 + 真实图片已跑）** | 无 GUI：predict 输出目录；GUI 截图 `docs/证据截图/` | 见 §4.5/4.6。摄像头实机未测 |
-| 核心单元测试 | **完成（230 tests, 0 fail, 0 skip；1 个需真实权重的集成测试按环境变量跳过）** | `.venv/bin/python -m unittest discover -s tests -v` | 见 §5 |
-| 云端 GPU smoke | **未单独取回产物**（云端正式 run 已证明环境可用） | `outputs/formal_001/environment.json`（RTX 4090 D / torch 2.5.1+cu121） | 若要严格按 03 §5，可另跑一次 smoke 并回传 |
+| 核心单元测试 | **已按用户要求删除** | 历史记录：230 tests 曾全部通过（git 历史 `cde743b`） | 见 §5 |
+| 云端 GPU smoke | **已按用户要求删除** | `outputs/formal_001/environment.json`（RTX 4090 D / torch 2.5.1+cu121） | 正式 run 已证明环境可用 |
 | 正式 300 轮 | **已执行（云端 HPC，300 轮），产物已取回并核对** | `outputs/formal_001/`（manifest 五阶段 complete；548 图评价；12/12 图表） | 见 §11；独立复核仍待进行 |
 
 ## 2. 环境与版本（实际测试）
@@ -44,6 +46,8 @@
 - **模块E 检测引擎**：`inference.py`（BGR 约定、显式阈值、10 类校验、CPU 回退告知、标注、批量保存结果）。
 - **模块F 桌面应用**：`app/`（四页、深色 QSS、工作线程持有模型、可注入工厂、线程安全停止、资源释放、结果页直接读 manifest/metrics/figures）。
 - 入口：`python -m uavdet …`（check/train/val/benchmark/plot/predict/pipeline/fetch-weights/info）与 `python -m uavdet.app`。
+
+> 注：§4.2–4.4 的 smoke/preflight 记录来自删除前的本机验证；相关目录已按用户要求删除，当前只保留 `outputs/formal_001/`。
 
 ## 4. 真实运行证据
 
@@ -152,78 +156,10 @@ python -m uavdet --config configs/smoke.yaml predict \
   产物内路径为 run-relative 或 `external/<文件名>`，不含本机绝对路径。
 - 每张图 `figure_manifest.json` 记录输入路径+SHA256、变量/单位/类别序、筛选/变换/归一化、样本数、软件与样式版本、输出尺寸；`source_data/` 保存实际绘图数值。照片面板明确为栅格内容。
 
-## 5. 测试证据
+## 5. 测试与冒烟验证（已删除）
 
-```bash
-cd Project/uav_detection_rebuild
-QT_QPA_PLATFORM=offscreen MPLCONFIGDIR=/tmp/uavdet-mpl \
-  .venv/bin/python -m unittest discover -s tests -v
-# Ran 230 tests in 61.6s — OK (skipped=1: real-model test, needs UAVDET_REAL_WEIGHTS)
-```
-
-| 文件 | 数量 | 覆盖的验收编号 |
-|---|---|---|
-| `tests/test_config_runs.py` | 23 | A01/A02、run 生命周期、阶段状态机、协议指纹、原子写入、`extends` 循环 |
-| `tests/test_data.py` | 24 | A03–A08、坐标换算 A06（100×80 → `[40,30,60,50]`）、重复检测、视图复制/复用、smoke 子集、修复策略 |
-| `tests/test_training_evaluation.py` | 61 | B01–B08（参数传递、初始化来源、resume 约束、曲线/矩阵导出、N/A、预测证据、失败状态） |
-| `tests/test_inference_benchmark.py` | 32 | C01–C06（参数、BGR、max_det/空结果、模型切换、资源释放、计时边界） |
-| `tests/test_figures.py` | 31 | D01–D04（百分比只换算一次、缺项不造图、3 类/3 轮逐值核对、scope 混用拒绝） |
-| `tests/test_gui.py` | 42 | E01–E04 + 导出、设置持久化、失败恢复、停止/关窗释放 |
-| `tests/test_integration.py` | 17 | CLI 全链路 check→train→val→benchmark→plot、`pipeline --continue` 不重训、figure tag 不可覆盖、scope 混用拒绝、reval run 的 `not_applicable` |
-
-其它已执行检查：
-
-```bash
-python -m compileall -q src tests     # 通过
-python -m uavdet --help               # 退出 0，不导入 torch/Qt
-python -m uavdet --config configs/project.yaml check --help   # 退出 0
-python -m uavdet --config configs/project.yaml pipeline --help# 退出 0
-python -m uavdet.app --help           # 退出 0（不创建 QApplication）
-```
-
-安装形态检查（`E04`）：`pip install --target /tmp/uavdet_install_target .` 后
-`importlib.resources` 能定位 `plotting/assets/sci-report.mplstyle` 与 `app/styles.qss`，
-且 `import uavdet.cli` 不加载 torch/PyQt6（已实测 `style exists: True qss exists: True`）。
-
-验收编号覆盖：计划 03 §3 的 30 条行为（A01–A08、B01–B08、C01–C06、D01–D04、E01–E04）逐条映射到测试（下表是代表性测试，不是穷举；完整清单可用测试名 grep）。
-
-| 编号 | 行为 | 代表性测试（不是穷举；完整清单可 grep 测试名） |
-|---|---|---|
-| A01 | 不同 cwd 解析同一配置、CLI 覆盖 | `test_config_runs.py::test_paths_resolve_against_config_file_not_cwd`、`::test_command_line_override_wins` |
-| A02 | 拒绝 `../`/分隔符 run_id | `::test_valid_and_invalid_ids`、`::test_run_id_cannot_escape_output_root` |
-| A03 | 原数据/旧权重不变 | `test_data.py::test_audit_never_writes_into_the_data_root`、`::test_view_is_a_copy_and_source_is_untouched`、`test_integration.py::AuditReuseTests` |
-| A04 | 缺图/坏图/非法类别/负宽 | `test_data.py::test_corrupt_image_fails_the_audit`、`::test_negative_box_is_rejected`、`::test_out_of_range_class_is_rejected`、`::test_orphan_label_is_rejected` |
-| A05 | 空标签、无预测 | `test_data.py::test_empty_label_is_legal_and_counted`、`test_inference_benchmark.py::test_c03_empty_result_is_a_valid_result`、`::test_zero_detection_images_are_still_saved` |
-| A06 | 坐标换算 100×80 | `test_data.py::test_reference_case_from_acceptance_list` |
-| A07 | 固定类序、总数一致 | `test_data.py::test_clean_dataset_passes_and_counts_add_up`、`test_figures.py::test_dataset_figures_match_audit` |
-| A08 | 重复图/跨 split | `test_data.py::test_cross_split_duplicate_fails_and_same_split_duplicate_warns`、`::test_duplicate_annotation_lines_are_reported` |
-| B01 | train 参数实际传递 | `test_training_evaluation.py::test_b01_every_configured_parameter_is_passed`、`::test_b01_artefacts_are_copied_into_the_run` |
-| B02 | val 参数实际传递 | `::test_b02_val_arguments_are_passed_explicitly`、`::test_non_default_max_det_conf_and_iou_reach_the_validator`、`::test_split_and_output_location_reach_the_validator` |
-| B03 | 错误初始化权重被拒 | `::test_missing_file_is_a_weight_error`、`::test_best_pt_without_flag_is_rejected`、`::test_checkpoint_with_visdrone_class_names_is_rejected` |
-| B04 | resume 约束、epoch 不叠加 | `::test_b04_resume_uses_the_same_run_checkpoint_without_adding_epochs`、`::test_b04_non_monotonic_results_csv_is_rejected`、`::test_b04_unfinished_training_raises_but_keeps_artefacts` |
-| B05 | 数组/矩阵/曲线导出 | `::test_b05_per_class_maps_by_class_id`、`::test_b05_curves_keep_class_order_and_mean_row`、`::test_b05_confusion_is_exported_true_by_predicted` |
-| B06 | 无 GT 为 N/A | `::test_b06_no_gt_class_is_none_not_zero`、`::test_b06_per_class_uses_na_for_classes_without_gt` |
-| B07 | 同一次验证的预测证据 | `::test_b07_jsonl_ids_are_stable_and_coordinates_are_original_pixels`、`::test_b07_capture_batch_records_ids_and_original_pixel_coords` |
-| B08 | 失败不写完成 | `::test_b08_training_failure_raises_and_never_claims_complete`、`test_config_runs.py::test_failed_stage_is_not_complete` |
-| C01 | 引擎参数（图片/视频/摄像头同一套） | `test_inference_benchmark.py::test_c01_predict_passes_every_configured_parameter`、`::test_cpu_fallback_is_recorded_when_the_gpu_is_missing` |
-| C02 | BGR 不重复转换 | `::test_c02_bgr_frame_reaches_the_model_unchanged`、`::test_c02_annotate_keeps_colours_and_the_original_frame`、`test_gui.py::test_bgr_to_qimage_converts_exactly_once` |
-| C03 | max_det 与空结果 | `::test_c03_max_det_caps_the_output`、`::test_c03_empty_result_is_a_valid_result` |
-| C04 | 模型切换失败保留旧模型 | `::test_c04_load_failure_raises_and_leaves_nothing_loaded`、`::test_c04_wrong_class_count_is_rejected`、`::test_failed_switch_keeps_the_previous_model_usable` |
-| C05 | 停止/异常释放资源 | `::test_c05_close_releases_the_model_and_is_idempotent`、`test_gui.py::test_stop_releases_capture_and_recovers`、`::test_error_releases_capture_and_recovers` |
-| C06 | 测速边界 | `::test_c06_timing_covers_only_predict`、`::test_c06_image_selection_is_deterministic_and_from_the_view`、`::test_short_of_the_requested_image_count_is_reported` |
-| D01 | 百分比只换算一次 | `test_figures.py::test_percent_conversion_happens_once`、`::test_map50_percent_is_multiplied_exactly_once` |
-| D02 | 缺输入不造图 | `::test_missing_curves_npz`、`::test_missing_results_csv`、`::test_missing_confusion_matrix`、`::test_no_successful_case_is_reported_not_invented` |
-| D03 | 数据到图逐值一致 | `::test_dataset_figures_match_audit`、`::test_training_figures_match_results_csv`、`::test_per_class_ap_matches_csv`、`::test_confusion_matrix_orientation_and_normalisation` |
-| D04 | smoke 不混入正式 | `test_integration.py::test_scope_mismatch_refuses_a_report`、`test_gui.py::test_smoke_run_is_badged_as_smoke` |
-| E01 | GUI 后台任务、状态恢复 | `test_gui.py::test_e01_predict_runs_in_a_worker_thread`、`::test_session_refuses_inference_on_main_thread`、`::test_failed_detection_recovers_the_ui` |
-| E02 | 关窗/停止释放 | `::test_e02_close_during_image_task_stops_it`、`::test_e02_close_during_stream_releases_capture` |
-| E03 | 无 Qt 核心可用 | `::test_core_import_does_not_pull_in_qt`、`::test_app_modules_import_without_qt`、`test_figures.py::test_importing_renderers_is_light` |
-| E04 | 安装后资源定位 | `test_gui.py::test_importlib_resources_locates_stylesheet`、`::test_stylesheet_is_applied` + 普通安装实测（§5 末） |
-
-
-单元测试全部在临时目录的合成数据上运行：不下载权重、不读真实数据集、不写 `dataset_visdrone/`。
-
-测试迭代中由真实数据暴露并修复的问题：F12 密集场景不可读（改裁剪+去逐框文字）、F08 归一化方向错误（列→行）、验证器输出目录外泄、benchmark 短清单静默、GUI 首次线程内 import torch 崩溃、标注文字贴边被裁。这些都按「先复现→再修→再在真实产物上复核」处理，不是删测试或改断言。
+按用户要求，`tests/`（230 个测试）与 smoke / preflight 验证产物已删除；训练、评估、绘图和 GUI 代码保持完整。
+测试代码与通过记录保存在 git 历史（`cde743b`）与私有归档仓库中，本报告不再逐一列出。
 
 ## 6. 参考旧代码与改进
 
@@ -303,17 +239,13 @@ python -m uavdet.app --help           # 退出 0（不创建 QApplication）
 
 ## 8. 未验证 / 待测项（不得当作已通过）
 
-1. **云端 GPU smoke 单独产物**：正式 run 已完成，但未单独回传 smoke 的 `outputs/`（环境信息见 §11）。
-2. ~~真实 548 图完整验证、100 图固定清单测速~~：**已完成**（见 §11，548 图 / 100 图测速）。
-3. **真实训练恢复（`--resume` 实跑）**：仍只有单元测试覆盖（本次正式 run 未中断）。
-4. **真实模型集成测试**：已实现为 `UAVDET_REAL_WEIGHTS=<10 类权重>` 的显式开关（`test_integration.py::RealModelIntegrationTests`），默认 skip；本机未用该开关跑过。
-5. **摄像头实机 / 真实视频解码**：无设备，仅假 `VideoCapture`。
-6. **GPU 上的 AMP 具体回退行为**：正式 run 开 AMP 完成（results.csv 正常），但 AMP 检查细节未逐行核对；batch=16 已在 4090 D 上跑通。
-7. **F11 成功案例的成图路径**：2 轮 smoke 模型在两级判据下都无候选，真实数据只验证了"缺失"路径；成图路径由合成夹具覆盖。
-8. **`max_det_hits` 与 `zero_area_detections` 在正式模型上的取值**：smoke 模型 10/10 图触顶（3000）、634 个零面积框；正式模型必须复核（`metrics.json` 已写入）。
-9. **独立人工视觉复核**：实现者已逐张打开 PNG 检查；`figure_manifest.json` 的 `scientific_review`/`visual_review` 仍为 `pending`，表示**独立复核人尚未签字**。
-10. **F08 在 conf=0.001 下的可读性**：评价阈值下 background 行会被大量低置信预测占据（已在图注如实标注）。若报告需要更干净的矩阵，可另起 run 用 `--override eval.conf=0.25` 专出该图（与主指标 run 分开、并注明用途）。
-11. **Linux/云端中文字体、HiDPI、非 ASCII 路径**：未验证。
+1. **真实训练恢复（`--resume` 实跑）**：本次正式 run 未中断，未实际验证中断续训。
+2. **摄像头实机 / 真实视频解码**：无设备，仅用假 `VideoCapture` 验证过代码路径。
+3. **GPU 上的 AMP 具体回退行为**：正式 run 开 AMP 完成（`results.csv` 正常），但 AMP 检查细节未逐行核对；batch=16 已在 4090 D 上跑通。
+4. **独立人工视觉复核**：实现者已逐张打开 PNG 检查；`figure_manifest.json` 的 `scientific_review`/`visual_review` 仍为 `pending`，表示**独立复核人尚未签字**。
+5. **F08 在 conf=0.001 下的可读性**：评价阈值下 background 行会被大量低置信预测占据（已在图注如实标注）。
+6. **Linux/云端中文字体、HiDPI、非 ASCII 路径**：未验证。
+7. **测试代码**：已按用户要求删除，后续改动没有自动化回归保护（git 历史可恢复）。
 
 ## 9. 旧资产指纹核对（计划 03 §9）
 
@@ -333,17 +265,11 @@ python -m uavdet.app --help           # 退出 0（不创建 QApplication）
 
 | 路径 | 内容 | 说明 |
 |---|---|---|
-| `outputs/preflight_local_001/` | strict 策略下审计失败的 run | 证明非法标签确实阻止正式训练 |
-| `outputs/preflight_local_002/` | 全量审计 + 数据集图表（`figures/dataset_v1/`） | formal scope，真实 7,019 图 |
-| `outputs/smoke_local_001/` | 分阶段：审计→训练→验证→测速→图表（`figures/final_v9/`） | 2 轮真实训练，最终证据集 |
-| `outputs/smoke_e2e_001/` | 一条命令 `pipeline` 的完整 run（图表 `figures/final_v2/`） | figures 阶段 failed（F11 缺项），退出码 7 |
 | `outputs/formal_001/` | **云端正式 run（300 轮，RTX 4090 D）**，含权重、548 图评价、测速、12 张图表 | 五阶段 complete；结果摘要见 §11 |
-| `workspace/data_views/` | smoke（30 图）与 formal（7,019 图，1.6 GB）两个数据视图副本 | 源数据只读；视图可复用 |
+| `workspace/data_views/` | formal（7,019 图，1.6 GB）数据视图副本 | 源数据只读；视图可复用 |
 | `weights/yolo11s.pt` | 官方 COCO 预训练权重 | SHA256 `85a76fe8…d502d5`，由 `fetch-weights` 显式下载 |
 
-中间迭代产生的 figure tag（`smoke`、`smoke2`–`smoke7`、`final_v1`–`final_v6`）已清理，
-只保留每个 run 的最终 tag（`smoke_local_001/figures/final_v9`、`smoke_e2e_001/figures/final_v2`）；
-清理属于本实现自己的运行产物，未触碰任何输入数据。
+测试代码与 smoke/preflight 产物已按用户要求删除；`outputs/` 只保留 `formal_001/` 与回传原始包。
 
 ## 10. 复现下一步（给验证者 / 用户）
 
