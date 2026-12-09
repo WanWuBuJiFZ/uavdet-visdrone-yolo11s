@@ -11,7 +11,9 @@
 ``argv``（缺省取 ``sys.argv[1:]``）：
 
 * ``--config PATH``：项目 YAML 配置；
-* ``--settings PATH``：覆盖本地 ``settings.json`` 的位置。
+* ``--settings PATH``：覆盖本地 ``settings.json`` 的位置；
+* ``--weights PATH``：启动后自动加载这份权重（可选）；
+* ``--device``：自动加载时使用的设备（cpu / 0 / mps）。
 
 输出
 ----
@@ -83,6 +85,12 @@ def build_parser() -> argparse.ArgumentParser:
     # --settings：不指定时用 <app_data_root>/settings.json，与窗口内部约定一致。
     parser.add_argument("--settings", metavar="PATH", default=None,
                         help=tr('覆盖本地 settings.json 路径（默认 <app_data_root>/settings.json）'))
+    # --weights：给了就启动后自动加载；不改变“手动加载”的默认行为。
+    parser.add_argument("--weights", metavar="PATH", default=None,
+                        help=tr('启动后自动加载的权重 .pt（可选）'))
+    # --device：只影响自动加载；手动加载仍用“模型与参数”页里的 device。
+    parser.add_argument("--device", default="cpu",
+                        help=tr('自动加载时使用的设备（cpu / 0 / mps）'))
     return parser
 
 
@@ -139,6 +147,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     window.show()
+    # 可选：启动后自动加载指定权重（事件循环起来后再触发，避免阻塞窗口显示）。
+    if options.weights:
+        if owns_application:
+            from PyQt6.QtCore import QTimer
+
+            weights, device = str(options.weights), str(options.device or "cpu")
+            # 延迟 300ms：让窗口先绘制出来，加载状态/进度才能在界面上显示。
+            QTimer.singleShot(300, lambda: window.load_model(weights, device))
+        else:
+            # 没有自己的事件循环（测试/notebook）：直接同步触发，调用方可自行等待。
+            window.load_model(str(options.weights), str(options.device or "cpu"))
     if not owns_application:
         # 别人（测试、notebook）拥有事件循环：只把窗口交出去，不阻塞在这里。
         return 0

@@ -55,6 +55,8 @@ _EN: dict[str, str] = {
     '五阶段完成': 'All five stages complete',
     '产物齐全：本 run 的审计 / 训练 / 评价 / 测速产物都存在': 'All products present: audit / train / evaluation / benchmark of this run exist',
     '例如 outputs/formal_001/train/weights/best.pt': 'e.g. outputs/formal_001/train/weights/best.pt',
+    '启动后自动加载的权重 .pt（可选）': 'weights .pt to load automatically after startup (optional)',
+    '自动加载时使用的设备（cpu / 0 / mps）': 'device for the automatic load (cpu / 0 / mps)',
     '保存参数': 'Save settings',
     '保存当前帧': 'Save current frame',
     '停止': 'Stop',
